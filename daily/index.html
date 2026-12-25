@@ -121,7 +121,7 @@ const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المط�
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
-const VER = "2026-12-25i";
+const VER = "2026-12-25j";
 const MEAT_KG_PRICE = 19500;   // سعر كيلو اللحم (دكتور علي)  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
@@ -205,7 +205,7 @@ function payload(){
   totals:{purchases:buys(),advances:advBy('سلفة'),tips:advBy('إكرامية'),withdrawals:calc()},
   closing:{cash:val($('f_cash').value),qi:val($('f_qi').value),report:val($('f_report').value),voided:val($('f_void').value),total:totals().total,diff:totals().diff}}}
 function markSent(){const now=new Date(),p=n=>String(n).padStart(2,'0');
- const rec={day:$('day').value,date:$('date').value,branch:$('branch').value,at:p(now.getHours())+':'+p(now.getMinutes())+' – '+now.getFullYear()+'-'+p(now.getMonth()+1)+'-'+p(now.getDate())};
+ const rec={day:$('day').value,date:$('date').value,branch:$('branch').value,at:p(now.getHours())+':'+p(now.getMinutes())+' – '+p(now.getDate())+'/'+p(now.getMonth()+1)+'/'+now.getFullYear()};
  try{const l=sentList();l.unshift(rec);localStorage.setItem(KEY+'_sent',JSON.stringify(l.slice(0,30)));localStorage.removeItem(KEY)}catch(e){}}
 async function sendServer(){if(!$('pin').value.trim()){showLock();return}
  const b=$('sendBtn');b.disabled=true;b.textContent='⏳ جاري الإرسال…';
@@ -225,7 +225,7 @@ function sendTG(){if(!check())return;if(!confirm('إرسال التقرير؟ ب
  const r=report();
  const u=TG_USERNAME?`https://t.me/${TG_USERNAME}?text=${encodeURIComponent(r)}`:`https://t.me/share/url?url=${encodeURIComponent('تقرير لوب اليومي')}&text=${encodeURIComponent('\n'+r)}`;
  const now=new Date(),p=n=>String(n).padStart(2,'0');
- const rec={day:$('day').value,date:$('date').value,branch:$('branch').value,at:p(now.getHours())+':'+p(now.getMinutes())+' – '+now.getFullYear()+'-'+p(now.getMonth()+1)+'-'+p(now.getDate())};
+ const rec={day:$('day').value,date:$('date').value,branch:$('branch').value,at:p(now.getHours())+':'+p(now.getMinutes())+' – '+p(now.getDate())+'/'+p(now.getMonth()+1)+'/'+now.getFullYear()};
  try{const l=sentList();l.unshift(rec);localStorage.setItem(KEY+'_sent',JSON.stringify(l.slice(0,30)));localStorage.removeItem(KEY)}catch(e){}
  window.location.href=u;
  setTimeout(()=>location.reload(),1500)}
