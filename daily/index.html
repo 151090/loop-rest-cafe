@@ -121,7 +121,7 @@ const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المط�
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
-const VER = "2026-12-25h";
+const VER = "2026-12-25i";
 const MEAT_KG_PRICE = 19500;   // سعر كيلو اللحم (دكتور علي)  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
@@ -219,7 +219,7 @@ function loadWorkers(){if(!ENDPOINT)return;fetch(ENDPOINT+'?action=workers&pin='
  document.querySelectorAll('select[data-w^="name"]').forEach(e=>{const v=e.value;e.innerHTML=nameOpts(v);e.value=v})}).catch(()=>{})}
 function sentList(){try{return JSON.parse(localStorage.getItem(KEY+'_sent')||'[]')}catch(e){return []}}
 function showSent(){const l=sentList();if(!l.length){$('sent').innerHTML='';return}const x=l[0];
- $('sent').innerHTML=`<div class="sentbox">✅ تم إرسال تقرير يوم ${x.day} ${x.date} – ${x.branch}<small>وقت الإرسال: ${x.at}${l.length>1?' · التقارير السابقة: '+l.slice(1,4).map(y=>y.day+' '+y.date).join('، '):''}</small></div>`}
+ $('sent').innerHTML=`<div class="sentbox">✅ تم إرسال تقرير يوم ${x.day} ${dmy(x.date)} – ${x.branch}<small>وقت الإرسال: ${x.at}${l.length>1?' · التقارير السابقة: '+l.slice(1,4).map(y=>y.day+' '+dmy(y.date)).join('، '):''}</small></div>`}
 function sendTG(){if(!check())return;if(!confirm('إرسال التقرير؟ بعد الإرسال تنمسح البيانات من هذا الجهاز.'))return;
  if(ENDPOINT)return sendServer();
  const r=report();
