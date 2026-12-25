@@ -61,8 +61,8 @@ body.locked main{display:none}
 <section class="card">
  <h2><span class="n">●</span>معلومات اليوم</h2>
  <div class="grid2">
-  <div><label>التأريخ</label><input type="date" id="date"></div>
-  <div><label>اليوم</label><input id="day" readonly class="auto"></div>
+  <div><label>التأريخ <b style="color:#c33">*</b></label><input type="date" id="date" required onclick="try{this.showPicker()}catch(e){}"></div>
+  <div><label>اليوم</label><input id="day" readonly class="auto" placeholder="يطلع وحده بعد اختيار التأريخ"></div>
   <div><label>الفرع</label><select id="branch"><option>مجمع بدور بغداد</option><option>بوابة العراق</option></select></div>
   <div><label>اسم المسؤول</label><input id="who" placeholder="من ملأ الورقة"></div>
  </div>
@@ -111,12 +111,12 @@ body.locked main{display:none}
 <div class="toast" id="toast"></div>
 <script>
 // ====== الإعدادات ======
-const ENDPOINT = "";      // رابط سكربت كوكل (Web app /exec). إذا فارغ يرسل عن طريق التلغرام
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbzT5_PI3QoiqGWMcprMwulzfJEYma7EkiilqfOQjnNpTr4lEtmZ84ukYp0YjvgE1GB6GA/exec";      // رابط سكربت كوكل (Web app /exec). إذا فارغ يرسل عن طريق التلغرام
 const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المطعم بدون @ (إذا فارغ يختار المرسل المحادثة بنفسه)
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
-const VER = "2026-12-25d";
+const VER = "2026-12-25e";
 const MEAT_KG_PRICE = 19500;   // سعر كيلو اللحم (دكتور علي)  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
@@ -148,12 +148,12 @@ function absenceUI(){for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`
 function q(s){return document.querySelector(s)}
 function setDay(){const d=$('date').value;if(!d){$('day').value='';return}const x=new Date(d+'T12:00:00');$('day').value=DAYS[x.getDay()]}
 function allFields(){return [...document.querySelectorAll('main input:not([readonly]),main select')]}
-function save(){const o={wCount};allFields().forEach(e=>{const k=e.id||e.dataset.b&&'b'+e.dataset.b||e.dataset.w&&'w'+e.dataset.w||e.dataset.s&&'s'+e.dataset.s;if(k&&e.type!=='hidden'&&k!=='date'&&k!=='day')o[k]=e.value});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function save(){const o={wCount};allFields().forEach(e=>{const k=e.id||e.dataset.b&&'b'+e.dataset.b||e.dataset.w&&'w'+e.dataset.w||e.dataset.s&&'s'+e.dataset.s;if(k&&e.type!=='hidden'&&k!=='day'&&k!=='pin')o[k]=e.value});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 function load(){let o={};try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
  const n=Math.max(o.wCount||0,4);for(let i=0;i<n;i++){wCount++;$('workers').insertAdjacentHTML('beforeend',workerRow(wCount))}
- allFields().forEach(e=>{const k=e.id||e.dataset.b&&'b'+e.dataset.b||e.dataset.w&&'w'+e.dataset.w||e.dataset.s&&'s'+e.dataset.s;if(k&&k!=='date'&&o[k]!==undefined&&e.type!=='hidden')e.value=o[k]});
- $('date').value=defaultDate()}
-function bind(){allFields().forEach(e=>{if(e._b)return;e._b=1;e.addEventListener('input',()=>{e.classList.remove('err');calc();meatDinar();save()});e.addEventListener('change',()=>{if(e.value==='__other'){const v=prompt('اسم العامل');if(v){const o=document.createElement('option');o.textContent=v;e.insertBefore(o,e.lastChild);e.value=v}else e.value=''}if(e.id==='date')setDay();absenceUI();calc();meatDinar();save()})})}
+ allFields().forEach(e=>{const k=e.id||e.dataset.b&&'b'+e.dataset.b||e.dataset.w&&'w'+e.dataset.w||e.dataset.s&&'s'+e.dataset.s;if(k&&k!=='pin'&&o[k]!==undefined&&e.type!=='hidden')e.value=o[k]});
+ }
+function bind(){allFields().forEach(e=>{if(e._b)return;e._b=1;e.addEventListener('input',()=>{e.classList.remove('err');calc();meatDinar();save()});e.addEventListener('change',()=>{if(e.value==='__other'){const v=prompt('اسم العامل');if(v){const o=document.createElement('option');o.textContent=v;e.insertBefore(o,e.lastChild);e.value=v}else e.value=''}if(e.id==='date'){setDay();$('date').classList.remove('err');$('day').classList.remove('err');if(ENDPOINT&&$('pin').value)loadWorkers()}absenceUI();calc();meatDinar();save()})})}
 
 function report(){
  const L=[];const t=calc();
@@ -177,7 +177,7 @@ function report(){
  L.push(`3. التقرير الشامل: ${$('f_report').value?fmt(val($('f_report').value)):'-'}`);
  L.push(`4. الملغي: ${$('f_void').value?fmt(val($('f_void').value)):'-'}`);
  return L.join('\n')}
-function check(){let ok=true;['date','who'].forEach(id=>{if(!$(id).value.trim()){$(id).classList.add('err');ok=false}});if(!ok){toast('اكتب التأريخ واسم المسؤول');window.scrollTo({top:0,behavior:'smooth'})}return ok}
+function check(){let ok=true;['date','day','who'].forEach(id=>{if(!$(id).value.trim()){$(id).classList.add('err');ok=false}});if(!ok){toast(!$('date').value?'اختار التأريخ من الكاليندر أولاً':'اكتب اسم المسؤول');window.scrollTo({top:0,behavior:'smooth'})}return ok}
 function payload(){
  const P=[];for(let i=1;i<=18;i++){const m=q(`[data-b="m${i}"]`).value.trim(),k=q(`[data-b="q${i}"]`).value.trim(),a=q(`[data-b="a${i}"]`).value.trim(),n=q(`[data-b="n${i}"]`).value.trim();if(m||a||k||n)P.push({n:i,item:m,qty:k,amount:val(a),note:n})}
  const W=[];for(let i=1;i<=wCount;i++){const nm=((q(`[data-w="name${i}"]`)||{}).value||'').trim(),ty=q(`[data-w="type${i}"]`).value,am=q(`[data-w="amt${i}"]`).value.trim(),no=q(`[data-w="note${i}"]`).value.trim();if(nm||ty||am||no)W.push({name:nm,type:ty,amount:val(am),note:no})}
