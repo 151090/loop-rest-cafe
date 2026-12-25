@@ -104,7 +104,6 @@ body.locked main{display:none}
  <div class="row fin"><span class="num">4</span><span class="fixed">الملغي</span><input id="f_void" inputmode="decimal"></div>
  <div class="row fin"><span class="num">5</span><span class="fixed">المجموع<small style="display:block;font-weight:normal;font-size:12px;color:var(--mute)">السحوبات + الدخل + Qi Card + الملغي</small></span><input id="f_total" readonly class="auto"></div>
  <div class="row fin"><span class="num">6</span><span class="fixed">التقرير الشامل<small style="display:block;font-weight:normal;font-size:12px;color:var(--mute)">المبيعات الكلية من نظام المطعم</small></span><input id="f_report" inputmode="decimal"></div>
- <div id="balance" class="bal"></div>
 </section>
 
 <input id="pin" type="hidden">
@@ -121,7 +120,7 @@ const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المط�
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
-const VER = "2026-12-25f";
+const VER = "2026-12-25g";
 const MEAT_KG_PRICE = 19500;   // سعر كيلو اللحم (دكتور علي)  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
@@ -151,7 +150,7 @@ function adv(){let a=0;for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"
 function buys(){let t=0;for(let i=1;i<=bCount;i++)t+=val(q(`[data-b="a${i}"]`).value);return t}
 function calc(){const b=buys(),a=adv(),t=b+a;$('buyTotal').textContent=fmt(b);$('advTotal').textContent=fmt(a);$('grandTotal').textContent=fmt(t);$('f_sum').value=fmt(t);const sa=advBy('سلفة'),ti=advBy('إكرامية');$('f_brk').textContent=`مشتريات ${fmt(b)} + سلف ${fmt(sa)} + إكراميات ${fmt(ti)}`;
  const tot=t+val($('f_cash').value)+val($('f_qi').value)+val($('f_void').value);$('f_total').value=fmt(tot);
- const bl=$('balance'),r=$('f_report').value.trim();if(!r){bl.className='bal';bl.textContent=''}else{const d=tot-val(r);if(d>=0){bl.className='bal ok';bl.textContent=d===0?'✔ المجموع يساوي التقرير الشامل':`✔ المجموع أكبر من التقرير الشامل بـ ${fmt(d)}`}else{bl.className='bal bad';bl.textContent=`⚠️ عجز: المجموع أقل من التقرير الشامل بـ ${fmt(-d)}`}}
+
  return t}
 function totals(){const t=calc(),tot=t+val($('f_cash').value)+val($('f_qi').value)+val($('f_void').value);return {total:tot,diff:tot-val($('f_report').value)}}
 function advBy(k){let a=0;for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`);if(ty&&ty.value===k)a+=val(q(`[data-w="amt${i}"]`).value)}return a}
@@ -191,7 +190,6 @@ function report(){
  L.push(`4. الملغي: ${$('f_void').value?fmt(val($('f_void').value)):'-'}`);
  L.push(`5. المجموع: ${fmt(TT.total)}`);
  L.push(`6. التقرير الشامل: ${$('f_report').value?fmt(val($('f_report').value)):'-'}`);
- if($('f_report').value.trim())L.push(TT.diff>=0?`✔ الفرق: +${fmt(TT.diff)}`:`⚠️ عجز: ${fmt(-TT.diff)}`);
  return L.join('\n')}
 function check(){let ok=true;['date','day','who'].forEach(id=>{if(!$(id).value.trim()){$(id).classList.add('err');ok=false}});if(!ok){toast(!$('date').value?'اختار التأريخ من الكاليندر أولاً':'اكتب اسم المسؤول');window.scrollTo({top:0,behavior:'smooth'})}return ok}
 function payload(){
@@ -217,7 +215,7 @@ function loadWorkers(){if(!ENDPOINT)return;fetch(ENDPOINT+'?action=workers&pin='
 function sentList(){try{return JSON.parse(localStorage.getItem(KEY+'_sent')||'[]')}catch(e){return []}}
 function showSent(){const l=sentList();if(!l.length){$('sent').innerHTML='';return}const x=l[0];
  $('sent').innerHTML=`<div class="sentbox">✅ تم إرسال تقرير يوم ${x.day} ${x.date} – ${x.branch}<small>وقت الإرسال: ${x.at}${l.length>1?' · التقارير السابقة: '+l.slice(1,4).map(y=>y.day+' '+y.date).join('، '):''}</small></div>`}
-function sendTG(){if(!check())return;const TT=totals();if($('f_report').value.trim()&&TT.diff<0&&!confirm(`⚠️ أكو عجز ${fmt(-TT.diff)}: المجموع أقل من التقرير الشامل. تريد ترسل التقرير هيج؟`))return;if(!confirm('إرسال التقرير؟ بعد الإرسال تنمسح البيانات من هذا الجهاز.'))return;
+function sendTG(){if(!check())return;if(!confirm('إرسال التقرير؟ بعد الإرسال تنمسح البيانات من هذا الجهاز.'))return;
  if(ENDPOINT)return sendServer();
  const r=report();
  const u=TG_USERNAME?`https://t.me/${TG_USERNAME}?text=${encodeURIComponent(r)}`:`https://t.me/share/url?url=${encodeURIComponent('تقرير لوب اليومي')}&text=${encodeURIComponent('\n'+r)}`;
