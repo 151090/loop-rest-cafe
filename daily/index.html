@@ -93,18 +93,20 @@ input:focus,select:focus{outline:2px solid var(--or);border-color:var(--or)}
  <div class="row fin"><span class="num">4</span><span class="fixed">الملغي</span><input id="f_void" inputmode="decimal"></div>
 </section>
 
-<button class="btn send" type="button" onclick="sendTG()">📤 إرسال التقرير</button>
+<div class="card" id="pinCard" style="display:none"><label>الرمز السري للإرسال</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></div>
+<button class="btn send" id="sendBtn" type="button" onclick="sendTG()">📤 إرسال التقرير</button>
 <button class="btn ghost" type="button" onclick="clearAll()">🗑️ تفريغ الورقة ليوم جديد</button>
 <p class="hint" style="text-align:center;margin-top:12px">البيانات تنحفظ مؤقتاً لحد الإرسال، وبعد الإرسال تنمسح من هذا الجهاز.</p>
 </main>
 <div class="toast" id="toast"></div>
 <script>
 // ====== الإعدادات ======
+const ENDPOINT = "";      // رابط سكربت كوكل (Web app /exec). إذا فارغ يرسل عن طريق التلغرام
 const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المطعم بدون @ (إذا فارغ يختار المرسل المحادثة بنفسه)
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
-const VER = "2026-12-25b";  // يتغير مع كل تحديث
+const VER = "2026-12-25c";  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
 const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
@@ -115,7 +117,7 @@ let wCount=0;
 function buildBuys(){let h='';for(let i=1;i<=18;i++)h+=`<div class="row buy"><span class="num">${i}</span><input data-b="m${i}" placeholder="المادة"><input data-b="q${i}" placeholder="الكمية"><input data-b="a${i}" placeholder="المبلغ" inputmode="decimal"><input data-b="n${i}" placeholder="ملاحظة"></div>`;$('buys').innerHTML=h}
 function workerRow(i){const opts=WORKERS.length?`<select data-w="name${i}"><option value="">اسم العامل</option>${WORKERS.map(w=>`<option>${w}</option>`).join('')}<option value="__other">اسم آخر…</option></select>`:`<input data-w="name${i}" placeholder="اسم العامل">`;
  return `<div class="row wk">${opts}<select data-w="type${i}"><option value="">النوع</option><option>خصم</option><option>سلفة</option><option>إكرامية</option><option>غياب</option></select><input data-w="amt${i}" placeholder="المبلغ" inputmode="decimal"><input data-w="note${i}" placeholder="السبب"></div>`}
-function addWorker(){wCount++;$('workers').insertAdjacentHTML('beforeend',workerRow(wCount));bind();save()}
+function addWorker(){wCount++;$('workers').insertAdjacentHTML('beforeend',workerRow(wCount));if(document.getElementById('wnames'))q(`[data-w="name${wCount}"]`).setAttribute('list','wnames');bind();save()}
 // الورقة تنملأ عادة بعد منتصف الليل، فقبل الساعة 10 صباحاً يكون التأريخ لليوم السابق
 function daysTxt(n){return n===1?'يوم واحد':n===2?'يومين':(n>=3&&n<=10)?n+' أيام':n+' يوم'}
 function defaultDate(){const d=new Date();if(d.getHours()<10)d.setDate(d.getDate()-1);const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -159,10 +161,31 @@ function report(){
  L.push(`4. الملغي: ${$('f_void').value?fmt(val($('f_void').value)):'-'}`);
  return L.join('\n')}
 function check(){let ok=true;['date','who'].forEach(id=>{if(!$(id).value.trim()){$(id).classList.add('err');ok=false}});if(!ok){toast('اكتب التأريخ واسم المسؤول');window.scrollTo({top:0,behavior:'smooth'})}return ok}
+function payload(){
+ const P=[];for(let i=1;i<=18;i++){const m=q(`[data-b="m${i}"]`).value.trim(),k=q(`[data-b="q${i}"]`).value.trim(),a=q(`[data-b="a${i}"]`).value.trim(),n=q(`[data-b="n${i}"]`).value.trim();if(m||a||k||n)P.push({n:i,item:m,qty:k,amount:val(a),note:n})}
+ const W=[];for(let i=1;i<=wCount;i++){const nm=((q(`[data-w="name${i}"]`)||{}).value||'').trim(),ty=q(`[data-w="type${i}"]`).value,am=q(`[data-w="amt${i}"]`).value.trim(),no=q(`[data-w="note${i}"]`).value.trim();if(nm||ty||am||no)W.push({name:nm,type:ty,amount:val(am),note:no})}
+ const S=SOURCES.map((_,i)=>({name:q(`[data-s="name${i}"]`).value.trim()||'مصدر آخر',amount:q(`[data-s="amt${i}"]`).value.trim(),pay:q(`[data-s="pay${i}"]`).value.trim()})).filter(x=>x.amount||x.pay);
+ return {pin:$('pin').value.trim(),date:$('date').value,day:$('day').value,branch:$('branch').value,who:$('who').value.trim(),purchases:P,workers:W,sources:S,
+  totals:{purchases:buys(),advances:advBy('سلفة'),tips:advBy('إكرامية'),withdrawals:calc()},
+  closing:{cash:val($('f_cash').value),qi:val($('f_qi').value),report:val($('f_report').value),voided:val($('f_void').value)}}}
+function markSent(){const now=new Date(),p=n=>String(n).padStart(2,'0');
+ const rec={day:$('day').value,date:$('date').value,branch:$('branch').value,at:p(now.getHours())+':'+p(now.getMinutes())+' – '+now.getFullYear()+'-'+p(now.getMonth()+1)+'-'+p(now.getDate())};
+ try{const l=sentList();l.unshift(rec);localStorage.setItem(KEY+'_sent',JSON.stringify(l.slice(0,30)));localStorage.removeItem(KEY)}catch(e){}}
+async function sendServer(){if(!$('pin').value.trim()){$('pin').classList.add('err');toast('اكتب الرمز السري');$('pin').focus();return}
+ const b=$('sendBtn');b.disabled=true;b.textContent='⏳ جاري الإرسال…';
+ try{const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload())});const j=await r.json();
+  if(j.ok){try{localStorage.setItem(KEY+'_pin',$('pin').value.trim())}catch(e){}markSent();location.reload();return}
+  if(j.error==='pin'){$('pin').classList.add('err');toast('الرمز السري غلط')}else toast('ما انرسل التقرير، حاول مرة ثانية')}
+ catch(e){toast('ما انرسل التقرير، تأكد من الإنترنت وحاول مرة ثانية')}
+ b.disabled=false;b.textContent='📤 إرسال التقرير'}
+function loadWorkers(){if(!ENDPOINT)return;fetch(ENDPOINT+'?action=workers&date='+$('date').value).then(r=>r.json()).then(j=>{if(!j.ok||!j.names||!j.names.length)return;
+ const dl=document.getElementById('wnames')||document.body.appendChild(Object.assign(document.createElement('datalist'),{id:'wnames'}));dl.innerHTML=j.names.map(n=>`<option value="${n}">`).join('');
+ document.querySelectorAll('[data-w^="name"]').forEach(e=>e.setAttribute('list','wnames'))}).catch(()=>{})}
 function sentList(){try{return JSON.parse(localStorage.getItem(KEY+'_sent')||'[]')}catch(e){return []}}
 function showSent(){const l=sentList();if(!l.length){$('sent').innerHTML='';return}const x=l[0];
  $('sent').innerHTML=`<div class="sentbox">✅ تم إرسال تقرير يوم ${x.day} ${x.date} – ${x.branch}<small>وقت الإرسال: ${x.at}${l.length>1?' · التقارير السابقة: '+l.slice(1,4).map(y=>y.day+' '+y.date).join('، '):''}</small></div>`}
 function sendTG(){if(!check())return;if(!confirm('إرسال التقرير؟ بعد الإرسال تنمسح البيانات من هذا الجهاز.'))return;
+ if(ENDPOINT)return sendServer();
  const r=report();
  const u=TG_USERNAME?`https://t.me/${TG_USERNAME}?text=${encodeURIComponent(r)}`:`https://t.me/share/url?url=${encodeURIComponent('تقرير لوب اليومي')}&text=${encodeURIComponent('\n'+r)}`;
  const now=new Date(),p=n=>String(n).padStart(2,'0');
@@ -173,6 +196,7 @@ function sendTG(){if(!check())return;if(!confirm('إرسال التقرير؟ ب
 function clearAll(){if(!confirm('متأكد؟ راح تنمسح كل البيانات المكتوبة.'))return;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 buildBuys();buildSrcs();load();bind();setDay();absenceUI();calc();showSent();
+if(ENDPOINT){$('pinCard').style.display='';try{$('pin').value=localStorage.getItem(KEY+'_pin')||''}catch(e){}loadWorkers()}
 // تحديث تلقائي: إذا أكو نسخة أحدث من الصفحة، تنفتح هي بدل النسخة المحفوظة
 fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER = "([^"]+)"/);if(m&&m[1]!==VER){save();location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{});
 </script></body></html>
