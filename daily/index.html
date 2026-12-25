@@ -85,7 +85,7 @@ input:focus,select:focus{outline:2px solid var(--or);border-color:var(--or)}
 <section class="card">
  <h2><span class="n">4</span>الحسابات الختامية لليوم</h2>
  <div class="row fin" style="font-size:13px;color:var(--mute)"><span>ت</span><span>الفقرة</span><span>المبلغ</span></div>
- <div class="row fin"><span class="num">1</span><span class="fixed">مجموع السحوبات</span><input id="f_sum" readonly class="auto"></div>
+ <div class="row fin"><span class="num">1</span><span class="fixed">مجموع السحوبات<small id="f_brk" style="display:block;font-weight:normal;font-size:12px;color:var(--mute)"></small></span><input id="f_sum" readonly class="auto"></div>
  <div class="row fin"><span class="num">2</span><span class="fixed">الدخل الموجود</span><input id="f_cash" inputmode="decimal"></div>
  <div class="row fin"><span class="num" style="background:none"></span><span class="fixed">Qi Card</span><input id="f_qi" inputmode="decimal"></div>
  <div class="row fin"><span class="num">3</span><span class="fixed">التقرير الشامل</span><input id="f_report" inputmode="decimal"></div>
@@ -121,7 +121,8 @@ function buildSrcs(){$('srcs').innerHTML=SOURCES.map((s,i)=>`<div class="row src
 
 function adv(){let a=0;for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`);if(ty&&(ty.value==='سلفة'||ty.value==='إكرامية'))a+=val(q(`[data-w="amt${i}"]`).value)}return a}
 function buys(){let t=0;for(let i=1;i<=18;i++)t+=val(q(`[data-b="a${i}"]`).value);return t}
-function calc(){const b=buys(),a=adv(),t=b+a;$('buyTotal').textContent=fmt(b);$('advTotal').textContent=fmt(a);$('grandTotal').textContent=fmt(t);$('f_sum').value=fmt(t);return t}
+function calc(){const b=buys(),a=adv(),t=b+a;$('buyTotal').textContent=fmt(b);$('advTotal').textContent=fmt(a);$('grandTotal').textContent=fmt(t);$('f_sum').value=fmt(t);const sa=advBy('سلفة'),ti=advBy('إكرامية');$('f_brk').textContent=`مشتريات ${fmt(b)} + سلف ${fmt(sa)} + إكراميات ${fmt(ti)}`;return t}
+function advBy(k){let a=0;for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`);if(ty&&ty.value===k)a+=val(q(`[data-w="amt${i}"]`).value)}return a}
 function absenceUI(){for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`),am=q(`[data-w="amt${i}"]`);if(!ty)continue;if(ty.value==='غياب'){am.placeholder='عدد الأيام';am.inputMode='numeric';am.classList.add('days')}else{am.placeholder='المبلغ';am.inputMode='decimal';am.classList.remove('days')}}}
 function q(s){return document.querySelector(s)}
 function setDay(){const d=$('date').value;if(!d){$('day').value='';return}const x=new Date(d+'T12:00:00');$('day').value=DAYS[x.getDay()]}
@@ -145,11 +146,11 @@ function report(){
  L.push(`🧾 مجموع المشتريات: ${fmt(buys())}`);
  const W=[];let wt={};for(let i=1;i<=wCount;i++){const nm=(q(`[data-w="name${i}"]`)||{}).value,ty=q(`[data-w="type${i}"]`).value,am=q(`[data-w="amt${i}"]`).value.trim(),no=q(`[data-w="note${i}"]`).value.trim();if(!nm&&!ty&&!am&&!no)continue;const amt=ty==='غياب'?(am?' – '+daysTxt(val(am)):''):(am?' – '+fmt(val(am)):'');W.push(`• ${nm||'-'} – ${ty||'-'}${amt}${no?' – السبب: '+no:''}`);if(ty&&am){if(ty==='غياب')wt['أيام الغياب']=(wt['أيام الغياب']||0)+val(am);else wt[ty]=(wt[ty]||0)+val(am)}}
  if(W.length){L.push('');L.push('👷 العمال:');L.push(...W);const s=Object.entries(wt).map(([k,v])=>`${k}: ${fmt(v)}`).join(' | ');if(s)L.push('المجموع ← '+s)}
- L.push('');L.push(`💰 مجموع السحوبات (مشتريات ${fmt(buys())} + سلف وإكراميات ${fmt(adv())}): ${fmt(t)}`);
+ L.push('');L.push(`💰 مجموع السحوبات من الكاش: ${fmt(t)}`);
  const S=[];SOURCES.forEach((_,i)=>{const nm=q(`[data-s="name${i}"]`).value.trim(),am=q(`[data-s="amt${i}"]`).value.trim(),py=q(`[data-s="pay${i}"]`).value.trim();if(!am&&!py)return;S.push(`• ${nm||'مصدر آخر'}: ${am||'-'}${py?' | التسديد: '+py:''}`)});
  if(S.length){L.push('');L.push('🏭 المصادر والتسديد:');L.push(...S)}
  L.push('');L.push('📊 الحسابات الختامية:');
- L.push(`1. مجموع السحوبات: ${fmt(t)}`);
+ L.push(`1. مجموع السحوبات: ${fmt(t)}  (مشتريات ${fmt(buys())} + سلف ${fmt(advBy('سلفة'))} + إكراميات ${fmt(advBy('إكرامية'))})`);
  L.push(`2. الدخل الموجود: ${$('f_cash').value?fmt(val($('f_cash').value)):'-'}`);
  L.push(`   Qi Card: ${$('f_qi').value?fmt(val($('f_qi').value)):'-'}`);
  L.push(`3. التقرير الشامل: ${$('f_report').value?fmt(val($('f_report').value)):'-'}`);
