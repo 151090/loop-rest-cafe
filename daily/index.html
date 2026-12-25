@@ -50,6 +50,7 @@ body.locked main{display:none}
 .conv{display:block;font-size:12px;color:var(--pu);margin-top:3px}
 .bal{margin-top:10px;border-radius:12px;padding:10px 12px;font-weight:bold;display:none}.bal.ok{display:block;background:#e9f7ee;color:#1d6b3a;border:1px solid #9fd8b3}.bal.bad{display:block;background:#fdecec;color:#a12020;border:1px solid #f2a7a7}
 .src4{grid-template-columns:1.1fr .8fr .9fr .9fr}
+.datebox{position:relative}.datebox #dateTxt{direction:ltr;text-align:right;background:#fff}.dateNative{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0;border:0}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.3s;pointer-events:none}
 .toast.on{opacity:1}
 .err{outline:2px solid #d33 !important}
@@ -63,7 +64,7 @@ body.locked main{display:none}
 <section class="card">
  <h2><span class="n">●</span>معلومات اليوم</h2>
  <div class="grid2">
-  <div><label>التأريخ <b style="color:#c33">*</b></label><input type="date" id="date" required onclick="try{this.showPicker()}catch(e){}"></div>
+  <div><label>التأريخ <b style="color:#c33">*</b></label><div class="datebox"><input id="dateTxt" readonly placeholder="يوم / شهر / سنة" tabindex="-1"><input type="date" id="date" required class="dateNative" onclick="try{this.showPicker()}catch(e){}"></div></div>
   <div><label>اليوم</label><input id="day" readonly class="auto" placeholder="يطلع وحده بعد اختيار التأريخ"></div>
   <div><label>الفرع</label><select id="branch"><option>مجمع بدور بغداد</option><option>بوابة العراق</option></select></div>
   <div><label>اسم المسؤول</label><input id="who" placeholder="من ملأ الورقة"></div>
@@ -72,7 +73,7 @@ body.locked main{display:none}
 
 <section class="card">
  <h2><span class="n">1</span>المشتريات والسحوبات</h2>
- <p class="hint">مجموع السحوبات = المشتريات + سلف وإكراميات العمال (يُحسب تلقائياً).</p>
+ <p class="hint">إذا كتبت مادة لازم تكتب مبلغها. مجموع السحوبات = المشتريات + سلف وإكراميات العمال (يُحسب تلقائياً).</p>
  <div class="row buy hd"><span>ت</span><span>المادة</span><span>الكمية</span><span>المبلغ</span><span>الملاحظات</span></div>
  <div id="buys"></div>
  <button class="add" type="button" onclick="addBuy()">+ إضافة سطر</button>
@@ -99,10 +100,10 @@ body.locked main{display:none}
  <h2><span class="n">4</span>الحسابات الختامية لليوم</h2>
  <div class="row fin" style="font-size:13px;color:var(--mute)"><span>ت</span><span>الفقرة</span><span>المبلغ</span></div>
  <div class="row fin"><span class="num">1</span><span class="fixed">مجموع السحوبات<small id="f_brk" style="display:block;font-weight:normal;font-size:12px;color:var(--mute)"></small></span><input id="f_sum" readonly class="auto"></div>
- <div class="row fin"><span class="num">2</span><span class="fixed">الدخل الموجود</span><input id="f_cash" inputmode="decimal"></div>
+ <div class="row fin"><span class="num">2</span><span class="fixed">الكاش الموجود</span><input id="f_cash" inputmode="decimal"></div>
  <div class="row fin"><span class="num">3</span><span class="fixed">Qi Card</span><input id="f_qi" inputmode="decimal"></div>
  <div class="row fin"><span class="num">4</span><span class="fixed">الملغي</span><input id="f_void" inputmode="decimal"></div>
- <div class="row fin"><span class="num">5</span><span class="fixed">المجموع<small style="display:block;font-weight:normal;font-size:12px;color:var(--mute)">السحوبات + الدخل + Qi Card + الملغي</small></span><input id="f_total" readonly class="auto"></div>
+ <div class="row fin"><span class="num">5</span><span class="fixed">المجموع<small style="display:block;font-weight:normal;font-size:12px;color:var(--mute)">السحوبات + الكاش + Qi Card + الملغي</small></span><input id="f_total" readonly class="auto"></div>
  <div class="row fin"><span class="num">6</span><span class="fixed">التقرير الشامل<small style="display:block;font-weight:normal;font-size:12px;color:var(--mute)">المبيعات الكلية من نظام المطعم</small></span><input id="f_report" inputmode="decimal"></div>
 </section>
 
@@ -120,7 +121,7 @@ const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المط�
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
-const VER = "2026-12-25g";
+const VER = "2026-12-25h";
 const MEAT_KG_PRICE = 19500;   // سعر كيلو اللحم (دكتور علي)  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
@@ -156,7 +157,8 @@ function totals(){const t=calc(),tot=t+val($('f_cash').value)+val($('f_qi').valu
 function advBy(k){let a=0;for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`);if(ty&&ty.value===k)a+=val(q(`[data-w="amt${i}"]`).value)}return a}
 function absenceUI(){for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`),am=q(`[data-w="amt${i}"]`);if(!ty)continue;if(ty.value==='غياب'){am.placeholder='عدد الأيام';am.inputMode='numeric';am.classList.add('days')}else{am.placeholder='المبلغ';am.inputMode='decimal';am.classList.remove('days')}}}
 function q(s){return document.querySelector(s)}
-function setDay(){const d=$('date').value;if(!d){$('day').value='';return}const x=new Date(d+'T12:00:00');$('day').value=DAYS[x.getDay()]}
+function dmy(d){if(!d)return '';const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`}
+function setDay(){const d=$('date').value;$('dateTxt').value=dmy(d);if(!d){$('day').value='';return}const x=new Date(d+'T12:00:00');$('day').value=DAYS[x.getDay()]}
 function allFields(){return [...document.querySelectorAll('main input:not([readonly]),main select')]}
 function save(){const o={wCount,bCount};allFields().forEach(e=>{const k=e.id||e.dataset.b&&'b'+e.dataset.b||e.dataset.w&&'w'+e.dataset.w||e.dataset.s&&'s'+e.dataset.s;if(k&&e.type!=='hidden'&&k!=='day'&&k!=='pin')o[k]=e.value});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 function load(){let o={};try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
@@ -165,12 +167,12 @@ function load(){let o={};try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch
  Object.keys(o).forEach(k=>{if(/^wname\d+$/.test(k)&&o[k]){const e=q(`[data-w="${k.slice(1)}"]`);if(e){e.innerHTML=nameOpts(o[k])}}});
  allFields().forEach(e=>{const k=e.id||e.dataset.b&&'b'+e.dataset.b||e.dataset.w&&'w'+e.dataset.w||e.dataset.s&&'s'+e.dataset.s;if(k&&k!=='pin'&&o[k]!==undefined&&e.type!=='hidden')e.value=o[k]});
  }
-function bind(){allFields().forEach(e=>{if(e._b)return;e._b=1;e.addEventListener('input',()=>{e.classList.remove('err');calc();meatDinar();save()});e.addEventListener('change',()=>{if(e.id==='date'){setDay();$('date').classList.remove('err');$('day').classList.remove('err');if(ENDPOINT&&$('pin').value)loadWorkers()}absenceUI();calc();meatDinar();save()})})}
+function bind(){allFields().forEach(e=>{if(e._b)return;e._b=1;e.addEventListener('input',()=>{e.classList.remove('err');calc();meatDinar();save()});e.addEventListener('change',()=>{if(e.id==='date'){setDay();$('dateTxt').classList.remove('err');if(ENDPOINT&&$('pin').value)loadWorkers()}absenceUI();calc();meatDinar();save()})})}
 
 function report(){
  const L=[];const t=calc();
  L.push('📋 الحسابات اليومية – لوب');
- L.push(`📅 ${$('day').value} ${$('date').value}`);
+ L.push(`📅 ${$('day').value} ${dmy($('date').value)}`);
  L.push(`🏠 الفرع: ${$('branch').value}`);
  if($('who').value.trim())L.push(`👤 المسؤول: ${$('who').value.trim()}`);
  L.push('');L.push('🛒 المشتريات والسحوبات:');
@@ -185,13 +187,16 @@ function report(){
  L.push('');L.push('📊 الحسابات الختامية:');
  L.push(`1. مجموع السحوبات: ${fmt(t)}  (مشتريات ${fmt(buys())} + سلف ${fmt(advBy('سلفة'))} + إكراميات ${fmt(advBy('إكرامية'))})`);
  const TT=totals();
- L.push(`2. الدخل الموجود: ${$('f_cash').value?fmt(val($('f_cash').value)):'-'}`);
+ L.push(`2. الكاش الموجود: ${$('f_cash').value?fmt(val($('f_cash').value)):'-'}`);
  L.push(`3. Qi Card: ${$('f_qi').value?fmt(val($('f_qi').value)):'-'}`);
  L.push(`4. الملغي: ${$('f_void').value?fmt(val($('f_void').value)):'-'}`);
  L.push(`5. المجموع: ${fmt(TT.total)}`);
  L.push(`6. التقرير الشامل: ${$('f_report').value?fmt(val($('f_report').value)):'-'}`);
  return L.join('\n')}
-function check(){let ok=true;['date','day','who'].forEach(id=>{if(!$(id).value.trim()){$(id).classList.add('err');ok=false}});if(!ok){toast(!$('date').value?'اختار التأريخ من الكاليندر أولاً':'اكتب اسم المسؤول');window.scrollTo({top:0,behavior:'smooth'})}return ok}
+function check(){let ok=true;if(!$('date').value){$('dateTxt').classList.add('err');ok=false}if(!$('who').value.trim()){$('who').classList.add('err');ok=false}
+ if(!ok){toast(!$('date').value?'اختار التأريخ من الكاليندر أولاً':'اكتب اسم المسؤول');window.scrollTo({top:0,behavior:'smooth'});return false}
+ for(let i=1;i<=bCount;i++){const m=q(`[data-b="m${i}"]`).value.trim(),a=q(`[data-b="a${i}"]`);if(m&&!val(a.value)){a.classList.add('err');a.scrollIntoView({block:'center',behavior:'smooth'});a.focus();toast(`اكتب المبلغ للمادة رقم ${i} (${m})`);return false}}
+ return true}
 function payload(){
  const P=[];for(let i=1;i<=bCount;i++){const m=q(`[data-b="m${i}"]`).value.trim(),k=q(`[data-b="q${i}"]`).value.trim(),a=q(`[data-b="a${i}"]`).value.trim(),n=q(`[data-b="n${i}"]`).value.trim();if(m||a||k||n)P.push({n:i,item:m,qty:k,amount:val(a),note:n})}
  const W=[];for(let i=1;i<=wCount;i++){const nm=((q(`[data-w="name${i}"]`)||{}).value||'').trim(),ty=q(`[data-w="type${i}"]`).value,am=q(`[data-w="amt${i}"]`).value.trim(),no=q(`[data-w="note${i}"]`).value.trim();if(nm||ty||am||no)W.push({name:nm,type:ty,amount:val(am),note:no})}
@@ -228,6 +233,14 @@ function clearAll(){if(!confirm('متأكد؟ راح تنمسح كل البيا�
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 buildBuys();buildSrcs();load();bind();setDay();absenceUI();calc();showSent();
 meatDinar();
+// فارزة لكل ألف بحقول المبالغ
+function isMoney(e){if(!e||e.tagName!=='INPUT')return false;if(['f_cash','f_qi','f_void','f_report'].includes(e.id))return true;const d=e.dataset;
+ if(d.b&&/^a\d+$/.test(d.b))return true;if(d.s&&/^(amt|pay)\d+$/.test(d.s))return true;
+ if(d.w&&/^amt\d+$/.test(d.w)){const ty=q(`[data-w="type${d.w.slice(3)}"]`);return !(ty&&ty.value==='غياب')}return false}
+function fmtMoney(e){let v=e.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));if(!/^[\d,.\s]*$/.test(v))return;v=v.replace(/[,\s]/g,'');if(!v){e.value='';return}
+ const [a,b]=v.split('.');const f=a.replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b!==undefined?'.'+b:'');if(f!==e.value){e.value=f;try{e.setSelectionRange(f.length,f.length)}catch(x){}}}
+document.addEventListener('input',ev=>{if(isMoney(ev.target)){fmtMoney(ev.target);save()}});
+document.querySelectorAll('main input').forEach(e=>{if(isMoney(e))fmtMoney(e)});
 function showLock(msg){document.body.classList.add('locked');$('lock').style.display='flex';$('lockErr').textContent=msg||'';setTimeout(()=>$('lockPin').focus(),100)}
 async function checkPin(pin){try{const r=await fetch(ENDPOINT+'?action=check&pin='+encodeURIComponent(pin));const j=await r.json();return j.ok}catch(e){return null}}
 async function unlock(){const p=$('lockPin').value.trim();if(!p)return;$('lockErr').textContent='⏳';const ok=await checkPin(p);
