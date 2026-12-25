@@ -57,7 +57,7 @@ input:focus,select:focus{outline:2px solid var(--or);border-color:var(--or)}
 
 <section class="card">
  <h2><span class="n">1</span>المشتريات والسحوبات</h2>
- <p class="hint">مجموع السحوبات = المشتريات + سلف العمال (يُحسب تلقائياً).</p>
+ <p class="hint">مجموع السحوبات = المشتريات + سلف وإكراميات العمال (يُحسب تلقائياً).</p>
  <div class="row buy hd"><span>ت</span><span>المادة</span><span>الكمية</span><span>المبلغ</span><span>الملاحظات</span></div>
  <div id="buys"></div>
  <div class="total"><span>مجموع المشتريات</span><b id="buyTotal">0</b></div>
@@ -65,12 +65,12 @@ input:focus,select:focus{outline:2px solid var(--or);border-color:var(--or)}
 
 <section class="card">
  <h2><span class="n">2</span>العمال (خصم / سلفة / إكرامية / غياب)</h2>
- <p class="hint">عند اختيار «غياب» تتحول الخانة إلى عدد الأيام. السلف تنضاف تلقائياً لمجموع السحوبات.</p>
+ <p class="hint">عند اختيار «غياب» تتحول الخانة إلى عدد الأيام. السلف والإكراميات تنضاف تلقائياً لمجموع السحوبات.</p>
  <div class="row wk hd"><span>اسم العامل</span><span>النوع</span><span>المبلغ / الأيام</span><span>الملاحظة / السبب</span></div>
  <div id="workers"></div>
  <button class="add" type="button" onclick="addWorker()">+ إضافة عامل</button>
- <div class="total"><span>سلف العمال</span><b id="advTotal">0</b></div>
- <div class="total" style="background:var(--or)"><span>مجموع السحوبات (مشتريات + سلف)</span><b id="grandTotal" style="color:#fff">0</b></div>
+ <div class="total"><span>سلف وإكراميات العمال</span><b id="advTotal">0</b></div>
+ <div class="total" style="background:var(--or)"><span>مجموع السحوبات (مشتريات + سلف وإكراميات)</span><b id="grandTotal" style="color:#fff">0</b></div>
 </section>
 
 <section class="card">
@@ -117,7 +117,7 @@ function daysTxt(n){return n===1?'يوم واحد':n===2?'يومين':(n>=3&&n<=
 function defaultDate(){const d=new Date();if(d.getHours()<10)d.setDate(d.getDate()-1);const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function buildSrcs(){$('srcs').innerHTML=SOURCES.map((s,i)=>`<div class="row src">${s?`<span class="fixed">${s}</span><input type="hidden" data-s="name${i}" value="${s}">`:`<input data-s="name${i}" placeholder="مصدر آخر">`}<input data-s="amt${i}" placeholder="المبلغ/الكمية"><input data-s="pay${i}" placeholder="التسديد"></div>`).join('')}
 
-function adv(){let a=0;for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`);if(ty&&ty.value==='سلفة')a+=val(q(`[data-w="amt${i}"]`).value)}return a}
+function adv(){let a=0;for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`);if(ty&&(ty.value==='سلفة'||ty.value==='إكرامية'))a+=val(q(`[data-w="amt${i}"]`).value)}return a}
 function buys(){let t=0;for(let i=1;i<=18;i++)t+=val(q(`[data-b="a${i}"]`).value);return t}
 function calc(){const b=buys(),a=adv(),t=b+a;$('buyTotal').textContent=fmt(b);$('advTotal').textContent=fmt(a);$('grandTotal').textContent=fmt(t);$('f_sum').value=fmt(t);return t}
 function absenceUI(){for(let i=1;i<=wCount;i++){const ty=q(`[data-w="type${i}"]`),am=q(`[data-w="amt${i}"]`);if(!ty)continue;if(ty.value==='غياب'){am.placeholder='عدد الأيام';am.inputMode='numeric';am.classList.add('days')}else{am.placeholder='المبلغ';am.inputMode='decimal';am.classList.remove('days')}}}
@@ -143,7 +143,7 @@ function report(){
  L.push(`🧾 مجموع المشتريات: ${fmt(buys())}`);
  const W=[];let wt={};for(let i=1;i<=wCount;i++){const nm=(q(`[data-w="name${i}"]`)||{}).value,ty=q(`[data-w="type${i}"]`).value,am=q(`[data-w="amt${i}"]`).value.trim(),no=q(`[data-w="note${i}"]`).value.trim();if(!nm&&!ty&&!am&&!no)continue;const amt=ty==='غياب'?(am?' – '+daysTxt(val(am)):''):(am?' – '+fmt(val(am)):'');W.push(`• ${nm||'-'} – ${ty||'-'}${amt}${no?' – السبب: '+no:''}`);if(ty&&am){if(ty==='غياب')wt['أيام الغياب']=(wt['أيام الغياب']||0)+val(am);else wt[ty]=(wt[ty]||0)+val(am)}}
  if(W.length){L.push('');L.push('👷 العمال:');L.push(...W);const s=Object.entries(wt).map(([k,v])=>`${k}: ${fmt(v)}`).join(' | ');if(s)L.push('المجموع ← '+s)}
- L.push('');L.push(`💰 مجموع السحوبات (مشتريات ${fmt(buys())} + سلف ${fmt(adv())}): ${fmt(t)}`);
+ L.push('');L.push(`💰 مجموع السحوبات (مشتريات ${fmt(buys())} + سلف وإكراميات ${fmt(adv())}): ${fmt(t)}`);
  const S=[];SOURCES.forEach((_,i)=>{const nm=q(`[data-s="name${i}"]`).value.trim(),am=q(`[data-s="amt${i}"]`).value.trim(),py=q(`[data-s="pay${i}"]`).value.trim();if(!am&&!py)return;S.push(`• ${nm||'مصدر آخر'}: ${am||'-'}${py?' | التسديد: '+py:''}`)});
  if(S.length){L.push('');L.push('🏭 المصادر والتسديد:');L.push(...S)}
  L.push('');L.push('📊 الحسابات الختامية:');
