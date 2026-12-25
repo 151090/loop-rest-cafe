@@ -113,7 +113,7 @@ body.locked main{display:none}
 <button class="btn ghost" type="button" onclick="clearAll()">🗑️ تفريغ الورقة ليوم جديد</button>
 <p class="hint" style="text-align:center;margin-top:12px">البيانات تنحفظ مؤقتاً لحد الإرسال، وبعد الإرسال تنمسح من هذا الجهاز.</p>
 </main>
-<div id="lock"><div class="box"><img src="icon-192.png" alt=""><h2 style="margin:0;color:var(--pu)">حسابات لوب</h2><p class="hint" style="margin:8px 0 0">اكتب الرمز السري حتى تفتح الورقة</p><div id="pinBox"><input id="lockPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><button class="btn send" type="button" onclick="unlock()">دخول</button></div><div id="devBox" style="display:none;text-align:right"><p class="hint" style="margin:10px 0">هذا جهاز جديد. اكتب اسمك ورقمك حتى نرسل طلب دخول للمدير.</p><label>الاسم</label><input id="devName" autocomplete="name" maxlength="60"><label style="margin-top:8px">رقم التلفون</label><input id="devPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="07xxxxxxxxx"><button class="btn send" type="button" id="devBtn" onclick="requestDev()">إرسال طلب الدخول</button></div><div id="devWait" style="display:none"><div style="font-size:40px;margin:10px 0">⏳</div><p style="font-weight:bold;margin:0">طلبك انرسل، بانتظار موافقة المدير</p><p class="hint" style="margin:8px 0">من يوافق المدير تنفتح الورقة هنا تلقائياً.</p><button class="btn" type="button" style="background:#efe4f7;color:var(--pu)" onclick="recheck()">تحقق الآن</button></div><div id="devNo" style="display:none"><div style="font-size:40px;margin:10px 0">⛔</div><p style="font-weight:bold;margin:0">هذا الجهاز مو مسموح له يفتح الورقة</p><p class="hint" style="margin:8px 0">راجع المدير.</p></div><p id="lockErr" style="color:#c33;min-height:20px;margin:8px 0 0"></p></div></div>
+<div id="lock"><div class="box"><img src="icon-192.png" alt=""><h2 style="margin:0;color:var(--pu)">حسابات لوب</h2><div id="pinBox"><p class="hint" style="margin:8px 0 0">اكتب الرمز السري حتى تفتح الورقة</p><input id="lockPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><button class="btn send" type="button" onclick="unlock()">دخول</button></div><div id="devBox" style="display:none;text-align:right"><p class="hint" style="margin:10px 0">هذا جهاز جديد. اكتب اسمك ورقمك حتى نرسل طلب دخول للمدير.</p><label>الاسم</label><input id="devName" autocomplete="name" maxlength="60"><label style="margin-top:8px">رقم التلفون</label><input id="devPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="07xxxxxxxxx"><button class="btn send" type="button" id="devBtn" onclick="requestDev()">إرسال طلب الدخول</button></div><div id="devWait" style="display:none"><div style="font-size:40px;margin:10px 0">⏳</div><p style="font-weight:bold;margin:0">طلبك انرسل، بانتظار موافقة المدير</p><p class="hint" style="margin:8px 0">من يوافق المدير تنفتح الورقة هنا تلقائياً.</p><button class="btn" type="button" style="background:#efe4f7;color:var(--pu)" onclick="recheck()">تحقق الآن</button></div><div id="devNo" style="display:none"><div style="font-size:40px;margin:10px 0">⛔</div><p style="font-weight:bold;margin:0">هذا الجهاز مو مسموح له يفتح الورقة</p><p class="hint" style="margin:8px 0">راجع المدير.</p></div><p id="lockErr" style="color:#c33;min-height:20px;margin:8px 0 0"></p></div></div>
 <div class="toast" id="toast"></div>
 <script>
 // ====== الإعدادات ======
@@ -122,7 +122,7 @@ const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المط�
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
-const VER = "2026-12-25k";
+const VER = "2026-12-25l";
 const MEAT_KG_PRICE = 19500;   // سعر كيلو اللحم (دكتور علي)  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
@@ -265,7 +265,7 @@ async function unlock(){const p=$('lockPin').value.trim();if(!p)return;$('lockEr
  if(!j.ok){$('lockErr').textContent='الرمز غلط';$('lockPin').value='';return}
  try{localStorage.setItem(KEY+'_pin',p)}catch(e){}$('pin').value=p;$('lockErr').textContent='';gate(j)}
 async function devInfo(){const ua=navigator.userAgent;let model='',os='',br='';
- try{if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){const h=await navigator.userAgentData.getHighEntropyValues(['model','platform','platformVersion']);model=h.model||'';os=(h.platform||'')+(h.platformVersion?' '+h.platformVersion.split('.')[0]:'')}}catch(e){}
+ try{if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){const h=await navigator.userAgentData.getHighEntropyValues(['model','platform','platformVersion']);model=h.model||'';const mj=parseInt(h.platformVersion||'0');os=h.platform==='Windows'?(mj>=13?'Windows 11':'Windows 10'):(h.platform||'')+(h.platformVersion?' '+h.platformVersion.split('.')[0]:'')}}catch(e){}
  if(!os){let m;if(m=ua.match(/Android ([\d.]+)/))os='Android '+m[1];else if(m=ua.match(/(iPhone|iPad)[^)]*OS ([\d_]+)/))os=m[1]+' iOS '+m[2].replace(/_/g,'.');else if(/Windows/.test(ua))os='Windows';else if(/Mac OS X/.test(ua))os='Mac';else os='جهاز آخر'}
  if(!model){const m=ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/);if(m&&m[1]!=='K')model=m[1]}
  br=/Edg\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung Internet':/CriOS|Chrome\//.test(ua)?'Chrome':/FxiOS|Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'متصفح آخر';
@@ -283,7 +283,7 @@ async function requestDev(){const name=$('devName').value.trim(),phone=$('devPho
 $('lockPin').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
 if(ENDPOINT){let saved='';try{saved=localStorage.getItem(KEY+'_pin')||''}catch(e){}
  if(!saved)showLock();
- else{$('pin').value=saved;if(devOk())openForm();else showLock('⏳');
+ else{$('pin').value=saved;if(devOk())openForm();else showLock('⏳','none');
   checkPin(saved).then(j=>{if(j===null){if(!devOk())$('lockErr').textContent='تأكد من الإنترنت';return}
    if(!j.ok){try{localStorage.removeItem(KEY+'_pin')}catch(e){}setDevOk(false);showLock('الرمز تغيّر، اكتب الرمز الجديد');return}
    if(j.device==='approved'){if(!devOk()){setDevOk(true);openForm()}}else{$('lockErr').textContent='';gate(j)}})}}
