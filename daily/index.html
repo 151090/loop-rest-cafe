@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>لوب – الحسابات اليومية</title>
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <style>
 :root{--bg:#f6efe4;--card:#fffaf3;--ink:#2b1a3a;--mute:#7b6b78;--line:#eadcc8;--or:#f58704;--pu:#5b2d8e;--pu2:#3b1a63;--soft:#efe4f7}
 *{box-sizing:border-box}
@@ -103,6 +104,7 @@ const TG_USERNAME = "";   // اسم مستخدم تلغرام صاحب المط�
 const WORKERS = [];       // أسماء العمال الثابتة، مثال: ["علي","حسين"]
 const SOURCES = ["الأفران","مسواك بكر","دكتور علي","",""];
 const KEY = "loopDaily1";
+const VER = "2026-12-25b";  // يتغير مع كل تحديث
 // =======================
 const $=id=>document.getElementById(id);
 const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
@@ -171,4 +173,6 @@ function sendTG(){if(!check())return;if(!confirm('إرسال التقرير؟ ب
 function clearAll(){if(!confirm('متأكد؟ راح تنمسح كل البيانات المكتوبة.'))return;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 buildBuys();buildSrcs();load();bind();setDay();absenceUI();calc();showSent();
+// تحديث تلقائي: إذا أكو نسخة أحدث من الصفحة، تنفتح هي بدل النسخة المحفوظة
+fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER = "([^"]+)"/);if(m&&m[1]!==VER){save();location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{});
 </script></body></html>
